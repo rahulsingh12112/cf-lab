@@ -1,0 +1,8 @@
+template-file-path: templates/ec2-lab.yaml
+parameters:
+  Env: dev
+  InstanceType: t3.small
+  VpcId: vpc-05b12ceac60038c3d
+  SubnetId: subnet-07cc65da94c4c8cd3
+tags:
+  ManagedBy: git-sync
