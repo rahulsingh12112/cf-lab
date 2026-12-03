@@ -1,0 +1,24 @@
+Resources:
+  EC2VPCCidrBlock:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPCCidrBlock"
+    DeletionPolicy: "Retain"
+    Properties:
+      VpcId: "vpc-0fe7124f6eec2185a"
+      CidrBlock: "100.64.1.0/24"
+  EC2VPC:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::EC2::VPC"
+    DeletionPolicy: "Retain"
+    Properties:
+      CidrBlock: "10.0.0.0/16"
+      EnableDnsSupport: true
+      InstanceTenancy: "default"
+      EnableDnsHostnames: true
+      Tags:
+      - Value: "true"
+        Key: "Terraform"
+      - Value: "CloudWAN"
+        Key: "Name"
+      - Value: "dev"
+        Key: "Environment"
