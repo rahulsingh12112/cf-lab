@@ -1,0 +1,32 @@
+name: CFN PR Validate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'templates/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cfn-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install cfn-lint
+      - run: cfn-lint templates/*.yaml
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: templates/
+          framework: cloudformation
+          skip_check: CKV_AWS_18,CKV_AWS_144,CKV_AWS_145,CKV2_AWS_61,CKV2_AWS_62
