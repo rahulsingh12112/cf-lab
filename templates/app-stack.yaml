@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Demo app bucket
+Description: Demo-v2 app bucket v2
 
 Parameters:
   Environment:
