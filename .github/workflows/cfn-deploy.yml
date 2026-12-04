@@ -1,0 +1,58 @@
+name: CFN Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'templates/**'
+      - '.github/workflows/cfn-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cfn-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Deploy to dev
+        run: |
+          aws cloudformation deploy \
+            --stack-name demo-app-dev \
+            --template-file templates/app-stack.yaml \
+            --parameter-overrides Environment=dev \
+            --no-fail-on-empty-changeset
+
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Deploy to prod
+        run: |
+          aws cloudformation deploy \
+            --stack-name demo-app-prod \
+            --template-file templates/app-stack.yaml \
+            --parameter-overrides Environment=prod \
+            --no-fail-on-empty-changeset
