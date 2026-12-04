@@ -3,8 +3,6 @@ name: CFN PR Validate
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'templates/**'
 
 permissions:
   contents: read
