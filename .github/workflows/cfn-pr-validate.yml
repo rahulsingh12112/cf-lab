@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'templates/**'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -30,3 +31,39 @@ jobs:
           directory: templates/
           framework: cloudformation
           skip_check: CKV_AWS_18,CKV_AWS_144,CKV_AWS_145,CKV2_AWS_61,CKV2_AWS_62
+  changeset:
+    needs: [lint, security-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Debug OIDC claims
+        run: |
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "$TOKEN" | cut -d. -f2 | python3 -c "import sys,base64,json; s=sys.stdin.read().strip(); s+='='*(-len(s)%4); d=json.loads(base64.urlsafe_b64decode(s)); print(json.dumps({k:d.get(k) for k in ['sub','aud','repository','ref','environment']}, indent=2))"
+          echo "Role being assumed: ${{ vars.AWS_ROLE_DEV }}"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_DEV }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Create change set (no execute)
+        run: |
+          aws cloudformation deploy \
+            --stack-name demo-app-dev \
+            --template-file templates/app-stack.yaml \
+            --parameter-overrides Environment=dev \
+            --no-execute-changeset \
+            --no-fail-on-empty-changeset
+
+      - name: Show changes
+        run: |
+          CS=$(aws cloudformation list-change-sets --stack-name demo-app-dev \
+            --query 'sort_by(Summaries,&CreationTime)[-1].ChangeSetName' --output text)
+          aws cloudformation describe-change-set --stack-name demo-app-dev \
+            --change-set-name "$CS" \
+            --query 'Changes[].ResourceChange.[Action,LogicalResourceId,ResourceType]' \
+            --output table | tee -a "$GITHUB_STEP_SUMMARY"
